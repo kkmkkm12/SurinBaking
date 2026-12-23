@@ -676,6 +676,13 @@ button {
   accent-color: var(--rose);
 }
 
+.note-import-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
 .photo-preview-row {
   display: flex;
   gap: 10px;

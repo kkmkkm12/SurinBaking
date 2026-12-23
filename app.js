@@ -830,6 +830,49 @@
   const photoPreviewRow = document.getElementById('note-photo-preview');
   const detailModal = document.getElementById('note-detail-modal');
   const detailBody = document.getElementById('note-detail-body');
+  const noteFormulaImportSel = document.getElementById('note-formula-import');
+
+  function populateNoteFormulaSelect() {
+    noteFormulaImportSel.innerHTML = '';
+    if (formula.length > 0) {
+      noteFormulaImportSel.add(new Option('현재 배합 계산기 화면', '__current__'));
+    }
+    savedFormulas.forEach((f, idx) => {
+      noteFormulaImportSel.add(new Option(f.name, String(idx)));
+    });
+    if (noteFormulaImportSel.options.length === 0) {
+      noteFormulaImportSel.add(new Option('저장된 배합 없음', ''));
+    }
+  }
+
+  document.getElementById('btn-note-import-formula').addEventListener('click', () => {
+    const val = noteFormulaImportSel.value;
+    if (!val) {
+      showToast('배합 계산기에 저장된 레시피가 없어요');
+      return;
+    }
+    let chosenName = menuNameInput.value.trim();
+    let list = formula;
+    if (val !== '__current__') {
+      const saved = savedFormulas[Number(val)];
+      if (!saved) return;
+      chosenName = saved.name;
+      list = saved.ingredients;
+    }
+    const flourSum = list.reduce((s, item) => s + (item.isFlour ? Number(item.weight || 0) : 0), 0);
+    const totalSum = list.reduce((s, item) => s + Number(item.weight || 0), 0);
+    const lines = list.map((item) => {
+      const pct = flourSum > 0 ? ` (${((Number(item.weight || 0) / flourSum) * 100).toFixed(1)}%)` : '';
+      return `${item.name} ${item.weight}g${pct}`;
+    });
+    const text = `${lines.join(', ')}\n[총 반죽 무게: ${round1(totalSum)}g]`;
+    const ingBox = document.getElementById('note-ingredients');
+    ingBox.value = ingBox.value.trim() ? `${ingBox.value.trim()}\n${text}` : text;
+    if (!document.getElementById('note-menu').value.trim() && chosenName) {
+      document.getElementById('note-menu').value = chosenName;
+    }
+    showToast('배합 재료 목록을 불러왔어요 🌾');
+  });
 
   function updateStarUI(val) {
     selectedRating = val;
@@ -877,6 +920,7 @@
     updateStarUI(note ? note.rating : 5);
     pendingPhotos = note && Array.isArray(note.photos) ? [...note.photos] : [];
     renderPhotoPreviews();
+    populateNoteFormulaSelect();
     noteFormCard.classList.remove('hidden');
   }
 
