@@ -32,6 +32,100 @@ html, body {
   display: none !important;
 }
 
+/* LOCK SCREEN */
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lock-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 28px 22px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.lock-card h2 {
+  font-size: 1.25rem;
+  margin-bottom: 6px;
+}
+
+.lock-card input[type="password"] {
+  text-align: center;
+  font-size: 1.15rem;
+  letter-spacing: 3px;
+  margin: 12px 0;
+}
+
+.remember-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.remember-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+
+.lock-error {
+  margin-top: 10px;
+  color: var(--rose);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.menu-name-row {
+  margin-bottom: 12px;
+}
+
+.saved-formula-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.saved-formula-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--beige);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.saved-formula-info {
+  flex: 1;
+  cursor: pointer;
+}
+
+.saved-formula-info strong {
+  display: block;
+  font-size: 0.96rem;
+}
+
+.saved-formula-info span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 /* HEADER */
 .app-header {
   position: sticky;

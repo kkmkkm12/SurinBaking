@@ -16,6 +16,22 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- ACCESS LOCK OVERLAY -->
+  <div id="lock-screen" class="lock-screen">
+    <div class="lock-card">
+      <div class="modal-emoji">🥐🔒</div>
+      <h2>오늘의 오븐 입장하기</h2>
+      <p class="muted-text">우리만 아는 암호를 입력해 주세요</p>
+      <input id="lock-pin-input" type="password" inputmode="numeric" placeholder="암호 입력 (초기값: 1225)" autocomplete="off" />
+      <label class="remember-row">
+        <input id="lock-remember" type="checkbox" checked />
+        <span>이 기기에서 로그인 유지하기</span>
+      </label>
+      <button id="btn-unlock" class="btn-primary full" type="button">열기</button>
+      <p id="lock-error" class="lock-error hidden">암호가 맞지 않아요!</p>
+    </div>
+  </div>
+
   <header class="app-header">
     <div class="header-title">
       <span class="logo-emoji">🥐</span>
@@ -42,13 +58,18 @@
           <div class="btn-row">
             <button id="btn-formula-save" class="btn-soft" type="button">저장</button>
             <button id="btn-formula-load" class="btn-soft" type="button">불러오기</button>
-            <button id="btn-formula-reset" class="btn-soft danger" type="button">초기화</button>
+            <button id="btn-formula-reset" class="btn-soft danger" type="button">비우기</button>
           </div>
+        </div>
+
+        <div class="menu-name-row">
+          <label class="field-label" for="formula-menu-name">메뉴 이름</label>
+          <input id="formula-menu-name" type="text" placeholder="저장할 메뉴 이름 (예: 소금빵, 바스크 치즈케이크)" />
         </div>
 
         <div class="summary-strip">
           <div class="sum-box">
-            <span>밀가루 총합</span>
+            <span>기준(100%) 총합</span>
             <strong id="formula-flour-total">0g</strong>
           </div>
           <div class="sum-box">
@@ -57,10 +78,12 @@
           </div>
         </div>
 
+        <p class="muted-text">💡 <strong>기준(100%)</strong> 체크: 베이커스 %의 기준이 되는 재료(보통 밀가루류)에 체크하면 나머지 재료의 비율(%)이 자동 계산돼요.</p>
+
         <div class="table-head">
           <span>재료명</span>
           <span>무게(g)</span>
-          <span>밀가루</span>
+          <span>기준</span>
           <span>비율</span>
           <span></span>
         </div>
@@ -360,11 +383,21 @@
       </div>
 
       <div class="manual-section">
+        <h4>🔒 잠금 화면 &amp; 보안</h4>
+        <ul>
+          <li>앱을 열 때 암호를 입력해야 들어올 수 있어요. (초기 암호: <code>1225</code>)</li>
+          <li><strong>이 기기에서 로그인 유지하기</strong>를 켜두면 다음엔 바로 열려요.</li>
+          <li>레시피·사진·원가 데이터는 서버가 아닌 <strong>내 아이폰 안</strong>에만 저장됩니다.</li>
+        </ul>
+      </div>
+
+      <div class="manual-section">
         <h4>⚖️ 탭 1. 배합 계산기</h4>
         <ul>
-          <li><strong>밀가루 체크박스</strong>: 밀가루류에 체크하면 합계를 <code>100%</code>로 두고 나머지 재료의 <strong>베이커스 %</strong>가 자동 계산돼요.</li>
-          <li><strong>기준 연동 환산</strong>: 특정 재료 무게나 원하는 총 반죽 무게를 입력해 전체 배합을 한 번에 늘리거나 줄여요.</li>
-          <li><strong>틀 사이즈 변환</strong>: 현재 틀 → 바꿀 틀을 고르면 부피 비율대로 모든 재료가 자동 환산돼요.</li>
+          <li><strong>새로 입력 &amp; 메뉴 저장</strong>: <em>메뉴 이름</em>을 적고 재료를 추가한 뒤 <strong>저장</strong>을 누르면 여러 메뉴를 저장해 둘 수 있어요.</li>
+          <li><strong>불러오기</strong>: 저장해 둔 메뉴 목록에서 원하는 레시피를 골라 불러오거나 삭제할 수 있어요.</li>
+          <li><strong>기준(100%) 체크</strong>: 밀가루 등 기준 재료에 체크하면 그 합계를 <code>100%</code>로 두고 나머지 재료 비율(%)을 계산해 줘요.</li>
+          <li><strong>환산 &amp; 틀 변환</strong>: 특정 재료 무게, 총 반죽 무게, 케이크 틀 크기에 맞춰 전체 재료를 한 번에 환산해요.</li>
         </ul>
       </div>
 
@@ -394,6 +427,18 @@
       </div>
 
       <button id="btn-manual-ok" class="btn-primary full" type="button">확인했어요! 🥐</button>
+    </div>
+  </div>
+
+  <!-- SAVED RECIPES PICKER MODAL -->
+  <div id="formula-picker-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card detail-card">
+      <div class="card-head">
+        <h3 id="picker-title">📚 저장된 배합 목록</h3>
+        <button id="btn-picker-close" class="btn-soft" type="button">닫기</button>
+      </div>
+      <div id="saved-formula-list" class="saved-formula-list"></div>
     </div>
   </div>
 

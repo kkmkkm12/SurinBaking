@@ -1,5 +1,47 @@
 (() => {
   // ==========================================
+  // -1. ACCESS LOCK (SHA-256 PIN: 1225)
+  // ==========================================
+  const LOCK_HASH = '6ecf763ff6e7cef7b47e6611e1bf76fe2608a2e32a97b2d88b083ae1d8d02c82';
+  const UNLOCK_KEY = 'bakery_unlocked_v1';
+  const lockScreen = document.getElementById('lock-screen');
+  const lockInput = document.getElementById('lock-pin-input');
+  const lockRemember = document.getElementById('lock-remember');
+  const lockError = document.getElementById('lock-error');
+
+  if (localStorage.getItem(UNLOCK_KEY) === LOCK_HASH) {
+    lockScreen.classList.add('hidden');
+  }
+
+  async function sha256Hex(text) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = new TextEncoder().encode(text);
+      const digest = await window.crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return text === '1225' ? LOCK_HASH : '';
+  }
+
+  async function tryUnlock() {
+    const val = lockInput.value.trim();
+    const hash = await sha256Hex(val);
+    if (hash === LOCK_HASH) {
+      if (lockRemember.checked) localStorage.setItem(UNLOCK_KEY, LOCK_HASH);
+      lockScreen.classList.add('hidden');
+      lockError.classList.add('hidden');
+    } else {
+      lockError.classList.remove('hidden');
+      lockInput.value = '';
+      lockInput.focus();
+    }
+  }
+
+  document.getElementById('btn-unlock').addEventListener('click', tryUnlock);
+  lockInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') tryUnlock();
+  });
+
+  // ==========================================
   // 0. PWA, WAKE LOCK, AUDIO & TOAST HELPERS
   // ==========================================
   if ('serviceWorker' in navigator) {
@@ -132,17 +174,22 @@
   // ==========================================
   // 1. TAB 1: 원터치 배합비 & 틀 사이즈 계산기
   // ==========================================
-  const FORMULA_KEY = 'bakery_formula_v1';
-  const DEFAULT_FORMULA = [
-    { name: '강력분', weight: 300, isFlour: true },
-    { name: '물', weight: 195, isFlour: false },
-    { name: '우유', weight: 30, isFlour: false },
-    { name: '무염버터', weight: 25, isFlour: false },
-    { name: '설탕', weight: 15, isFlour: false },
-    { name: '소금', weight: 6, isFlour: false },
-    { name: '드라이이스트', weight: 4, isFlour: false },
-    { name: '충전용 버터', weight: 60, isFlour: false }
-  ];
+  const SAVED_FORMULAS_KEY = 'bakery_saved_formulas_v1';
+  const SAMPLE_SAVED_FORMULA = {
+    id: 'sample_saltbread_formula',
+    name: '소금빵 (기본 샘플)',
+    ingredients: [
+      { name: '강력분', weight: 300, isFlour: true },
+      { name: '물', weight: 195, isFlour: false },
+      { name: '우유', weight: 30, isFlour: false },
+      { name: '무염버터', weight: 25, isFlour: false },
+      { name: '설탕', weight: 15, isFlour: false },
+      { name: '소금', weight: 6, isFlour: false },
+      { name: '드라이이스트', weight: 4, isFlour: false },
+      { name: '충전용 버터', weight: 60, isFlour: false }
+    ],
+    updatedAt: Date.now()
+  };
 
   const PAN_PRESETS = [
     { id: 'r15', name: '원형 1호 (15cm)', factor: 176.7 },
@@ -153,22 +200,29 @@
     { id: 'chiffon17', name: '쉬폰 17cm', factor: 210.0 }
   ];
 
-  let formula = loadFormula();
-
-  function loadFormula() {
+  function loadSavedFormulas() {
     try {
-      const saved = JSON.parse(localStorage.getItem(FORMULA_KEY) || 'null');
-      if (Array.isArray(saved) && saved.length > 0) return saved;
+      const saved = JSON.parse(localStorage.getItem(SAVED_FORMULAS_KEY) || 'null');
+      if (Array.isArray(saved)) return saved;
     } catch (_) {}
-    return DEFAULT_FORMULA.map((x) => ({ ...x }));
+    const initial = [SAMPLE_SAVED_FORMULA];
+    localStorage.setItem(SAVED_FORMULAS_KEY, JSON.stringify(initial));
+    return initial;
   }
 
+  let savedFormulas = loadSavedFormulas();
+  // Start empty until user adds ingredients or loads a saved recipe
+  let formula = [];
+
+  const menuNameInput = document.getElementById('formula-menu-name');
   const formulaListEl = document.getElementById('formula-list');
   const flourTotalEl = document.getElementById('formula-flour-total');
   const doughTotalEl = document.getElementById('formula-total-weight');
   const scaleRefSelect = document.getElementById('scale-ref-select');
   const panFromSel = document.getElementById('pan-from');
   const panToSel = document.getElementById('pan-to');
+  const pickerModal = document.getElementById('formula-picker-modal');
+  const savedFormulaListEl = document.getElementById('saved-formula-list');
 
   PAN_PRESETS.forEach((p, idx) => {
     const opt1 = new Option(p.name, p.id);
@@ -193,6 +247,11 @@
     formulaListEl.innerHTML = '';
     const prevRef = scaleRefSelect.value;
     scaleRefSelect.innerHTML = '';
+
+    if (formula.length === 0) {
+      formulaListEl.innerHTML = '<div class="muted-text" style="text-align:center;padding:12px 0;">아래에서 재료를 추가하거나, 위 <strong>불러오기</strong>를 눌러 저장된 메뉴를 열어보세요!</div>';
+      return;
+    }
 
     formula.forEach((item, idx) => {
       const pct = flourSum > 0 ? ((Number(item.weight || 0) / flourSum) * 100).toFixed(1) : '0.0';
@@ -309,21 +368,91 @@
   });
 
   document.getElementById('btn-formula-save').addEventListener('click', () => {
-    localStorage.setItem(FORMULA_KEY, JSON.stringify(formula));
-    showToast('현재 배합을 저장했어요 🌾');
+    const name = menuNameInput.value.trim();
+    if (!name) {
+      showToast('저장할 메뉴 이름을 먼저 입력해 주세요!');
+      menuNameInput.focus();
+      return;
+    }
+    if (formula.length === 0) {
+      showToast('저장할 재료를 1개 이상 추가해 주세요!');
+      return;
+    }
+    const existing = savedFormulas.find((f) => f.name === name);
+    const cloned = formula.map((x) => ({ ...x }));
+    if (existing) {
+      existing.ingredients = cloned;
+      existing.updatedAt = Date.now();
+    } else {
+      savedFormulas.unshift({
+        id: `f_${Date.now()}`,
+        name,
+        ingredients: cloned,
+        updatedAt: Date.now()
+      });
+    }
+    localStorage.setItem(SAVED_FORMULAS_KEY, JSON.stringify(savedFormulas));
+    showToast(`[${name}] 배합을 저장했어요 🌾`);
   });
 
+  function renderSavedFormulas() {
+    savedFormulaListEl.innerHTML = '';
+    if (savedFormulas.length === 0) {
+      savedFormulaListEl.innerHTML = '<p class="muted-text" style="text-align:center;">저장된 배합이 없어요.</p>';
+      return;
+    }
+    savedFormulas.forEach((item, idx) => {
+      const total = item.ingredients.reduce((s, ing) => s + Number(ing.weight || 0), 0);
+      const row = document.createElement('div');
+      row.className = 'saved-formula-item';
+      row.innerHTML = `
+        <div class="saved-formula-info" data-pick-f="${idx}">
+          <strong>${escapeHtml(item.name)}</strong>
+          <span>재료 ${item.ingredients.length}종 · 총 ${round1(total)}g</span>
+        </div>
+        <button class="btn-soft danger" type="button" data-del-f="${idx}">삭제</button>
+      `;
+      savedFormulaListEl.appendChild(row);
+    });
+  }
+
   document.getElementById('btn-formula-load').addEventListener('click', () => {
-    formula = loadFormula();
-    renderFormula();
-    showToast('저장된 배합을 불러왔어요');
+    savedFormulas = loadSavedFormulas();
+    renderSavedFormulas();
+    pickerModal.classList.remove('hidden');
+  });
+
+  const closePicker = () => pickerModal.classList.add('hidden');
+  document.getElementById('btn-picker-close').addEventListener('click', closePicker);
+  pickerModal.querySelector('.modal-backdrop').addEventListener('click', closePicker);
+
+  savedFormulaListEl.addEventListener('click', (e) => {
+    const pickEl = e.target.closest('[data-pick-f]');
+    const delEl = e.target.closest('[data-del-f]');
+    if (delEl) {
+      const idx = Number(delEl.getAttribute('data-del-f'));
+      savedFormulas.splice(idx, 1);
+      localStorage.setItem(SAVED_FORMULAS_KEY, JSON.stringify(savedFormulas));
+      renderSavedFormulas();
+      return;
+    }
+    if (pickEl) {
+      const idx = Number(pickEl.getAttribute('data-pick-f'));
+      const chosen = savedFormulas[idx];
+      if (!chosen) return;
+      formula = chosen.ingredients.map((x) => ({ ...x }));
+      menuNameInput.value = chosen.name;
+      renderFormula();
+      closePicker();
+      showToast(`[${chosen.name}] 배합을 불러왔어요!`);
+    }
   });
 
   document.getElementById('btn-formula-reset').addEventListener('click', () => {
-    formula = DEFAULT_FORMULA.map((x) => ({ ...x }));
-    localStorage.setItem(FORMULA_KEY, JSON.stringify(formula));
+    formula = [];
+    menuNameInput.value = '';
     renderFormula();
-    showToast('소금빵 기본 배합으로 초기화했어요');
+    showToast('현재 입력 화면을 비웠어요');
   });
 
   renderFormula();
