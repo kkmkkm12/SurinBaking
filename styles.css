@@ -370,6 +370,10 @@ button {
   margin-bottom: 12px;
 }
 
+.formula-row > * {
+  min-width: 0;
+}
+
 .formula-row input[type="text"],
 .formula-row input[type="number"] {
   min-height: 46px;
@@ -379,7 +383,11 @@ button {
 
 .check-cell {
   display: flex;
+  align-items: center;
   justify-content: center;
+  min-width: 48px;
+  min-height: 46px;
+  cursor: pointer;
 }
 
 .check-cell input[type="checkbox"] {
@@ -445,17 +453,58 @@ button {
   border-color: var(--primary);
 }
 
-.pan-grid {
+.mult-btn-row {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  align-items: end;
+  margin-bottom: 14px;
 }
 
-.pan-arrow {
-  padding-bottom: 12px;
-  font-weight: 800;
-  color: var(--primary);
+.mult-btn {
+  min-height: 48px;
+  font-size: 0.92rem;
+}
+
+.portion-box {
+  background: var(--beige);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.portion-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+
+.portion-result {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  text-align: center;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.portion-result span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.portion-result strong {
+  font-size: 1.05rem;
+  color: var(--primary-dark);
+}
+
+.portion-target-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
 }
 
 /* TAB 2: TIMERS */

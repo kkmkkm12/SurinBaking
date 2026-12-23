@@ -191,15 +191,6 @@
     updatedAt: Date.now()
   };
 
-  const PAN_PRESETS = [
-    { id: 'r15', name: '원형 1호 (15cm)', factor: 176.7 },
-    { id: 'r18', name: '원형 2호 (18cm)', factor: 254.5 },
-    { id: 'r21', name: '원형 3호 (21cm)', factor: 346.4 },
-    { id: 's15', name: '사각 15cm', factor: 225.0 },
-    { id: 'pound', name: '파운드 틀 (18×8cm)', factor: 144.0 },
-    { id: 'chiffon17', name: '쉬폰 17cm', factor: 210.0 }
-  ];
-
   function loadSavedFormulas() {
     try {
       const saved = JSON.parse(localStorage.getItem(SAVED_FORMULAS_KEY) || 'null');
@@ -219,49 +210,55 @@
   const flourTotalEl = document.getElementById('formula-flour-total');
   const doughTotalEl = document.getElementById('formula-total-weight');
   const scaleRefSelect = document.getElementById('scale-ref-select');
-  const panFromSel = document.getElementById('pan-from');
-  const panToSel = document.getElementById('pan-to');
+  const portionCountIn = document.getElementById('portion-count');
+  const portionEachEl = document.getElementById('portion-each-weight');
   const pickerModal = document.getElementById('formula-picker-modal');
   const savedFormulaListEl = document.getElementById('saved-formula-list');
-
-  PAN_PRESETS.forEach((p, idx) => {
-    const opt1 = new Option(p.name, p.id);
-    const opt2 = new Option(p.name, p.id);
-    panFromSel.add(opt1);
-    panToSel.add(opt2);
-    if (idx === 0) panFromSel.value = p.id;
-    if (idx === 1) panToSel.value = p.id;
-  });
 
   function round1(num) {
     return Math.round(num * 10) / 10;
   }
 
-  function renderFormula() {
+  function updateFormulaStats() {
     const flourSum = formula.reduce((s, item) => s + (item.isFlour ? Number(item.weight || 0) : 0), 0);
     const totalSum = formula.reduce((s, item) => s + Number(item.weight || 0), 0);
 
     flourTotalEl.textContent = `${round1(flourSum)}g`;
     doughTotalEl.textContent = `${round1(totalSum)}g`;
 
+    const count = Math.max(1, Number(portionCountIn.value) || 1);
+    portionEachEl.textContent = `${round1(totalSum / count)}g`;
+
+    const pctEls = formulaListEl.querySelectorAll('.pct-badge');
+    formula.forEach((item, idx) => {
+      if (pctEls[idx]) {
+        const pct = flourSum > 0 ? ((Number(item.weight || 0) / flourSum) * 100).toFixed(1) : '0.0';
+        pctEls[idx].textContent = `${pct}%`;
+      }
+    });
+  }
+
+  function renderFormula() {
     formulaListEl.innerHTML = '';
     const prevRef = scaleRefSelect.value;
     scaleRefSelect.innerHTML = '';
 
     if (formula.length === 0) {
       formulaListEl.innerHTML = '<div class="muted-text" style="text-align:center;padding:12px 0;">아래에서 재료를 추가하거나, 위 <strong>불러오기</strong>를 눌러 저장된 메뉴를 열어보세요!</div>';
+      updateFormulaStats();
       return;
     }
 
     formula.forEach((item, idx) => {
-      const pct = flourSum > 0 ? ((Number(item.weight || 0) / flourSum) * 100).toFixed(1) : '0.0';
       const row = document.createElement('div');
       row.className = 'formula-row';
       row.innerHTML = `
         <input type="text" value="${escapeHtml(item.name)}" data-idx="${idx}" data-field="name" />
         <input type="number" inputmode="decimal" value="${item.weight}" data-idx="${idx}" data-field="weight" />
-        <div class="check-cell"><input type="checkbox" ${item.isFlour ? 'checked' : ''} data-idx="${idx}" data-field="isFlour" /></div>
-        <span class="pct-badge">${pct}%</span>
+        <label class="check-cell" aria-label="기준 재료">
+          <input type="checkbox" ${item.isFlour ? 'checked' : ''} data-idx="${idx}" data-field="isFlour" />
+        </label>
+        <span class="pct-badge">0.0%</span>
         <button class="icon-del-btn" type="button" data-del="${idx}" aria-label="삭제">✕</button>
       `;
       formulaListEl.appendChild(row);
@@ -271,23 +268,31 @@
     if (prevRef && Number(prevRef) < formula.length) {
       scaleRefSelect.value = prevRef;
     }
+    updateFormulaStats();
   }
 
+  // Update in-place without destroying focused inputs (fixes Korean IME & cursor loss)
   formulaListEl.addEventListener('input', (e) => {
     const idx = Number(e.target.getAttribute('data-idx'));
     const field = e.target.getAttribute('data-field');
-    if (Number.isNaN(idx) || !field) return;
-    if (field === 'name') formula[idx].name = e.target.value;
-    else if (field === 'weight') formula[idx].weight = Math.max(0, Number(e.target.value) || 0);
-    renderFormula();
+    if (Number.isNaN(idx) || !field || !formula[idx]) return;
+    if (field === 'name') {
+      formula[idx].name = e.target.value;
+      if (scaleRefSelect.options[idx]) {
+        scaleRefSelect.options[idx].text = e.target.value || `재료 ${idx + 1}`;
+      }
+    } else if (field === 'weight') {
+      formula[idx].weight = Math.max(0, Number(e.target.value) || 0);
+      updateFormulaStats();
+    }
   });
 
   formulaListEl.addEventListener('change', (e) => {
     const idx = Number(e.target.getAttribute('data-idx'));
     const field = e.target.getAttribute('data-field');
-    if (field === 'isFlour') {
+    if (field === 'isFlour' && formula[idx]) {
       formula[idx].isFlour = e.target.checked;
-      renderFormula();
+      updateFormulaStats();
     }
   });
 
@@ -308,7 +313,7 @@
       showToast('재료명과 무게(g)를 입력해 주세요');
       return;
     }
-    const isFlour = /밀가루|강력분|중력분|박력분|통밀|호밀/.test(name);
+    const isFlour = /가루|강력분|중력분|박력분|통밀|호밀|분말/.test(name);
     formula.push({ name, weight: round1(weight), isFlour });
     nameIn.value = '';
     weightIn.value = '';
@@ -355,16 +360,38 @@
     showToast(`총 ${targetTotal}g 기준으로 환산했어요!`);
   });
 
-  document.getElementById('btn-apply-pan').addEventListener('click', () => {
-    const fromPan = PAN_PRESETS.find((p) => p.id === panFromSel.value);
-    const toPan = PAN_PRESETS.find((p) => p.id === panToSel.value);
-    if (!fromPan || !toPan) return;
-    const ratio = toPan.factor / fromPan.factor;
+  document.querySelectorAll('.mult-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (formula.length === 0) {
+        showToast('먼저 재료를 추가하거나 불러와 주세요');
+        return;
+      }
+      const mult = Number(btn.getAttribute('data-mult'));
+      formula.forEach((item) => {
+        item.weight = round1(item.weight * mult);
+      });
+      renderFormula();
+      showToast(`전체 배합을 ×${mult}배로 바꿨어요!`);
+    });
+  });
+
+  portionCountIn.addEventListener('input', updateFormulaStats);
+
+  document.getElementById('btn-apply-portion').addEventListener('click', () => {
+    const count = Math.max(1, Number(portionCountIn.value) || 1);
+    const eachW = Number(document.getElementById('portion-target-each').value);
+    const currentTotal = formula.reduce((s, item) => s + Number(item.weight || 0), 0);
+    if (eachW <= 0 || currentTotal <= 0) {
+      showToast('원하는 1개당 무게(g)와 재료를 확인해 주세요');
+      return;
+    }
+    const targetTotal = count * eachW;
+    const ratio = targetTotal / currentTotal;
     formula.forEach((item) => {
       item.weight = round1(item.weight * ratio);
     });
     renderFormula();
-    showToast(`${toPan.name} 비율(×${ratio.toFixed(2)})로 변환했어요!`);
+    showToast(`${eachW}g × ${count}개 (총 ${round1(targetTotal)}g)로 환산했어요!`);
   });
 
   document.getElementById('btn-formula-save').addEventListener('click', () => {

@@ -120,20 +120,31 @@
       </div>
 
       <div class="card">
-        <h2>🧁 틀 사이즈 자동 변환</h2>
-        <p class="muted-text">현재 틀에서 바꿀 틀을 선택하면 부피(면적) 비율대로 자동 환산돼요.</p>
-        <div class="pan-grid">
-          <div>
-            <label class="field-label" for="pan-from">현재 틀</label>
-            <select id="pan-from"></select>
+        <h2>🍰 원터치 배수 &amp; 분할 계산기</h2>
+        <p class="muted-text">배합을 한 번에 늘리거나 줄이고, 반죽을 몇 g씩 나눌지 바로 계산해요.</p>
+        <div class="mult-btn-row">
+          <button class="btn-soft mult-btn" data-mult="0.5" type="button">×0.5배</button>
+          <button class="btn-soft mult-btn" data-mult="1.5" type="button">×1.5배</button>
+          <button class="btn-soft mult-btn" data-mult="2" type="button">×2배</button>
+          <button class="btn-soft mult-btn" data-mult="3" type="button">×3배</button>
+        </div>
+
+        <div class="portion-box">
+          <div class="portion-grid">
+            <div>
+              <label class="field-label" for="portion-count">분할 개수 (개)</label>
+              <input id="portion-count" type="number" inputmode="numeric" min="1" value="10" />
+            </div>
+            <div class="portion-result">
+              <span>1개당 분할 무게</span>
+              <strong id="portion-each-weight">0g</strong>
+            </div>
           </div>
-          <div class="pan-arrow">→</div>
-          <div>
-            <label class="field-label" for="pan-to">바꿀 틀</label>
-            <select id="pan-to"></select>
+          <div class="portion-target-row">
+            <input id="portion-target-each" type="number" inputmode="decimal" placeholder="원하는 1개당 무게(g)" />
+            <button id="btn-apply-portion" class="btn-primary" type="button">개수×무게로 환산</button>
           </div>
         </div>
-        <button id="btn-apply-pan" class="btn-primary full" type="button">틀 비율로 전체 환산하기</button>
       </div>
     </section>
 
@@ -397,7 +408,7 @@
           <li><strong>새로 입력 &amp; 메뉴 저장</strong>: <em>메뉴 이름</em>을 적고 재료를 추가한 뒤 <strong>저장</strong>을 누르면 여러 메뉴를 저장해 둘 수 있어요.</li>
           <li><strong>불러오기</strong>: 저장해 둔 메뉴 목록에서 원하는 레시피를 골라 불러오거나 삭제할 수 있어요.</li>
           <li><strong>기준(100%) 체크</strong>: 밀가루 등 기준 재료에 체크하면 그 합계를 <code>100%</code>로 두고 나머지 재료 비율(%)을 계산해 줘요.</li>
-          <li><strong>환산 &amp; 틀 변환</strong>: 특정 재료 무게, 총 반죽 무게, 케이크 틀 크기에 맞춰 전체 재료를 한 번에 환산해요.</li>
+          <li><strong>원터치 배수 &amp; 분할</strong>: <code>×0.5</code>~<code>×3배</code> 버튼으로 양을 조절하고, 분할 개수를 입력해 1개당 반죽 무게를 바로 확인해요.</li>
         </ul>
       </div>
 
