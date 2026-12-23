@@ -171,7 +171,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `오늘의오븐_백업_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `수린의오븐_백업_${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -189,7 +189,7 @@
       const text = await file.text();
       const parsed = JSON.parse(text);
       if (!parsed || parsed.app !== 'bakery-oven' || !parsed.data) {
-        showToast('올바른 오늘의 오븐 백업 파일이 아니에요');
+        showToast('올바른 수린의 오븐 백업 파일이 아니에요');
         return;
       }
       const d = parsed.data;
@@ -627,10 +627,10 @@
       const body = `${timerName} 타이머가 끝났어요!`;
       if (navigator.serviceWorker && navigator.serviceWorker.controller) {
         navigator.serviceWorker.ready.then((reg) => {
-          reg.showNotification('🥐 오늘의 오븐', { body, icon: './icons/icon-192.png' });
+          reg.showNotification('🥐 수린의 오븐', { body, icon: './icons/icon-192.png' });
         }).catch(() => {});
       } else {
-        try { new Notification('🥐 오늘의 오븐', { body }); } catch (_) {}
+        try { new Notification('🥐 수린의 오븐', { body }); } catch (_) {}
       }
     }
   }

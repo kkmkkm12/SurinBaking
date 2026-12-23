@@ -1,6 +1,6 @@
 {
-  "name": "오늘의 오븐 - 제과·제빵 베이킹 노트",
-  "short_name": "오늘의 오븐",
+  "name": "수린의 오븐 - 제과·제빵 베이킹 노트",
+  "short_name": "수린의 오븐",
   "description": "제과·제빵인을 위한 배합비 계산, 멀티 타이머, 레시피 시식 노트, 원가 계산기 PWA",
   "start_url": "./index.html",
   "scope": "./",
