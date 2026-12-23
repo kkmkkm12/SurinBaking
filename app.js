@@ -143,6 +143,88 @@
     }
   });
 
+  // Backup & Restore Modal (All 4 Tabs)
+  const backupModal = document.getElementById('backup-modal');
+  const closeBackup = () => backupModal.classList.add('hidden');
+  document.getElementById('btn-backup').addEventListener('click', () => {
+    backupModal.classList.remove('hidden');
+  });
+  document.getElementById('btn-backup-close').addEventListener('click', closeBackup);
+  backupModal.querySelector('.modal-backdrop').addEventListener('click', closeBackup);
+
+  document.getElementById('btn-export-backup').addEventListener('click', async () => {
+    try {
+      const notes = await window.BakeryDB.getAllNotes();
+      const payload = {
+        app: 'bakery-oven',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+          savedFormulas: JSON.parse(localStorage.getItem('bakery_saved_formulas_v1') || '[]'),
+          timerPresets: JSON.parse(localStorage.getItem('bakery_timer_presets_v1') || '[]'),
+          costMaster: JSON.parse(localStorage.getItem('bakery_cost_master_v1') || '[]'),
+          costRecipe: JSON.parse(localStorage.getItem('bakery_cost_recipe_v1') || '[]'),
+          notes
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `오늘의오븐_백업_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('전체 백업 파일을 저장했어요! 💾');
+    } catch (_) {
+      showToast('백업 생성 중 오류가 발생했어요');
+    }
+  });
+
+  document.getElementById('input-import-backup').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || parsed.app !== 'bakery-oven' || !parsed.data) {
+        showToast('올바른 오늘의 오븐 백업 파일이 아니에요');
+        return;
+      }
+      const d = parsed.data;
+      if (Array.isArray(d.savedFormulas)) {
+        localStorage.setItem('bakery_saved_formulas_v1', JSON.stringify(d.savedFormulas));
+        savedFormulas = d.savedFormulas;
+      }
+      if (Array.isArray(d.timerPresets)) {
+        localStorage.setItem('bakery_timer_presets_v1', JSON.stringify(d.timerPresets));
+        presets = d.timerPresets;
+        renderPresets();
+      }
+      if (Array.isArray(d.costMaster)) {
+        localStorage.setItem('bakery_cost_master_v1', JSON.stringify(d.costMaster));
+        masterList = d.costMaster;
+      }
+      if (Array.isArray(d.costRecipe)) {
+        localStorage.setItem('bakery_cost_recipe_v1', JSON.stringify(d.costRecipe));
+        costRecipe = d.costRecipe;
+      }
+      renderMaster();
+      renderCostRecipe();
+      if (Array.isArray(d.notes)) {
+        localStorage.setItem('bakery_note_seeded', '1');
+        await window.BakeryDB.replaceAllNotes(d.notes);
+        await refreshNotes();
+      }
+      e.target.value = '';
+      closeBackup();
+      showToast('모든 데이터를 성공적으로 복원했어요! 🎉');
+    } catch (_) {
+      showToast('백업 파일을 읽는 중 오류가 발생했어요');
+    }
+  });
+
   // UI Manual Modal
   const manualModal = document.getElementById('manual-modal');
   const closeManual = () => manualModal.classList.add('hidden');

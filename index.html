@@ -41,6 +41,7 @@
       </div>
     </div>
     <div class="header-actions">
+      <button id="btn-backup" class="chip-btn" type="button">💾 백업</button>
       <button id="btn-manual" class="chip-btn" type="button">📖 사용법</button>
       <button id="btn-wakelock" class="chip-btn" type="button" aria-pressed="false">
         <span id="wakelock-dot" class="dot"></span>
@@ -438,6 +439,30 @@
       </div>
 
       <button id="btn-manual-ok" class="btn-primary full" type="button">확인했어요! 🥐</button>
+    </div>
+  </div>
+
+  <!-- BACKUP & RESTORE MODAL -->
+  <div id="backup-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="backup-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card detail-card">
+      <div class="card-head">
+        <h3 id="backup-title">💾 전체 데이터 백업 / 복원</h3>
+        <button id="btn-backup-close" class="btn-soft" type="button">닫기</button>
+      </div>
+      <p class="muted-text">
+        4개 탭의 모든 데이터(저장된 배합비, 타이머 프리셋, 레시피 노트·사진, 재료 단가/원가)를 하나의 파일로 저장하거나 복원할 수 있어요.
+      </p>
+      <div class="manual-section">
+        <h4>📤 백업하기 (내보내기)</h4>
+        <p class="muted-text" style="margin-bottom:8px;">아이폰 파일 앱(iCloud)이나 카톡 나에게 보내기로 보관해 두면 안전해요.</p>
+        <button id="btn-export-backup" class="btn-primary full" type="button">📤 전체 백업 파일 저장 (.json)</button>
+      </div>
+      <div class="manual-section">
+        <h4>📥 복원하기 (불러오기)</h4>
+        <p class="muted-text" style="margin-bottom:8px;">저장해 둔 백업(.json) 파일을 선택하면 모든 탭 데이터가 복구됩니다.</p>
+        <input id="input-import-backup" type="file" accept=".json,application/json" />
+      </div>
     </div>
   </div>
 

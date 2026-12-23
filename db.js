@@ -78,5 +78,17 @@ window.BakeryDB = (() => {
     });
   }
 
-  return { getAllNotes, saveNote, deleteNote, compressImage };
+  async function replaceAllNotes(notes) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      store.clear();
+      (notes || []).forEach((n) => store.put(n));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  return { getAllNotes, saveNote, deleteNote, replaceAllNotes, compressImage };
 })();
